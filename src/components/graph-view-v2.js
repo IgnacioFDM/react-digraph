@@ -248,7 +248,37 @@ class GraphViewV2 extends React.Component<IGraphViewProps, IGraphViewState> {
 
   componentWillUnmount() {
     document.removeEventListener('keydown', this.handleKeyDown);
-    document.removeEventListener('click', this.handleDocumentClick);
+    document.removeEventListener('mousedown', this.handleDocumentClick, {
+      capture: true,
+    });
+
+    clearTimeout(this.renderNodesTimeout);
+    clearTimeout(this.renderEdgesTimeout);
+
+    Object.values(this.nodeTimeouts).forEach(timeoutId => {
+      cancelAnimationFrame(timeoutId);
+    });
+    Object.values(this.edgeTimeouts).forEach(timeoutId => {
+      cancelAnimationFrame(timeoutId);
+    });
+
+    Object.keys(this.roots).forEach(containerId => {
+      const root = this.roots[containerId];
+
+      if (root) {
+        root.unmount();
+      }
+    });
+    this.roots = {};
+  }
+
+  unmountRoot(containerId: string) {
+    const root = this.roots[containerId];
+
+    if (root) {
+      root.unmount();
+      delete this.roots[containerId];
+    }
   }
 
   shouldComponentUpdate(
@@ -430,8 +460,11 @@ class GraphViewV2 extends React.Component<IGraphViewProps, IGraphViewState> {
       // cancel an asyncRenderNode animation
       cancelAnimationFrame(this.nodeTimeouts[timeoutId]);
 
+      const nodeContainerId = `node-${nodeId}-container`;
+
+      this.unmountRoot(nodeContainerId);
       GraphUtils.removeElementFromDom(
-        `node-${nodeId}-container`,
+        nodeContainerId,
         this.viewWrapper.current
       );
     }
@@ -518,6 +551,7 @@ class GraphViewV2 extends React.Component<IGraphViewProps, IGraphViewState> {
   deleteNode(selectedNode: INode) {
     const { nodeKey } = this.props;
     const nodeID = selectedNode[nodeKey];
+    const nodeContainerId = `node-${nodeID}-container`;
 
     this.setState({
       componentUpToDate: false,
@@ -525,10 +559,8 @@ class GraphViewV2 extends React.Component<IGraphViewProps, IGraphViewState> {
     });
 
     // remove from UI
-    GraphUtils.removeElementFromDom(
-      `node-${nodeID}-container`,
-      this.viewWrapper.current
-    );
+    this.unmountRoot(nodeContainerId);
+    GraphUtils.removeElementFromDom(nodeContainerId, this.viewWrapper.current);
   }
 
   deleteEdge(selectedEdge: IEdge) {
@@ -1700,6 +1732,7 @@ class GraphViewV2 extends React.Component<IGraphViewProps, IGraphViewState> {
       edgeContainer.style.display = '';
 
       if (customContainer) {
+        delete this.edgesRef.current[customContainerId];
         customContainer.remove();
       }
     }

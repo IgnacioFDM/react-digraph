@@ -244,7 +244,37 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
 
   componentWillUnmount() {
     document.removeEventListener('keydown', this.handleKeyDown);
-    document.removeEventListener('click', this.handleDocumentClick);
+    document.removeEventListener('mousedown', this.handleDocumentClick, {
+      capture: true,
+    });
+
+    clearTimeout(this.renderNodesTimeout);
+    clearTimeout(this.renderEdgesTimeout);
+
+    Object.values(this.nodeTimeouts).forEach(timeoutId => {
+      cancelAnimationFrame(timeoutId);
+    });
+    Object.values(this.edgeTimeouts).forEach(timeoutId => {
+      cancelAnimationFrame(timeoutId);
+    });
+
+    Object.keys(this.roots).forEach(containerId => {
+      const root = this.roots[containerId];
+
+      if (root) {
+        root.unmount();
+      }
+    });
+    this.roots = {};
+  }
+
+  unmountRoot(containerId: string) {
+    const root = this.roots[containerId];
+
+    if (root) {
+      root.unmount();
+      delete this.roots[containerId];
+    }
   }
 
   shouldComponentUpdate(
@@ -426,8 +456,11 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
       // cancel an asyncRenderNode animation
       cancelAnimationFrame(this.nodeTimeouts[timeoutId]);
 
+      const nodeContainerId = `node-${nodeId}-container`;
+
+      this.unmountRoot(nodeContainerId);
       GraphUtils.removeElementFromDom(
-        `node-${nodeId}-container`,
+        nodeContainerId,
         this.viewWrapper.current
       );
     }
@@ -493,9 +526,15 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
 
   removeEdgeElement(source: string, target: string) {
     const id = `${source}-${target}`;
+    const containerId = `edge-${id}-container`;
+    const customContainerId = `edge-${id}-custom-container`;
 
+    this.unmountRoot(containerId);
+    this.unmountRoot(customContainerId);
+
+    GraphUtils.removeElementFromDom(containerId, this.viewWrapper.current);
     GraphUtils.removeElementFromDom(
-      `edge-${id}-container`,
+      customContainerId,
       this.viewWrapper.current
     );
   }
@@ -516,6 +555,7 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
   deleteNode(selectedNode: INode) {
     const { nodeKey } = this.props;
     const nodeID = selectedNode[nodeKey];
+    const nodeContainerId = `node-${nodeID}-container`;
 
     this.setState({
       componentUpToDate: false,
@@ -523,10 +563,8 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
     });
 
     // remove from UI
-    GraphUtils.removeElementFromDom(
-      `node-${nodeID}-container`,
-      this.viewWrapper.current
-    );
+    this.unmountRoot(nodeContainerId);
+    GraphUtils.removeElementFromDom(nodeContainerId, this.viewWrapper.current);
   }
 
   deleteEdge(selectedEdge: IEdge) {
@@ -543,14 +581,7 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
     // remove from UI
     if (selectedEdge.source != null && selectedEdge.target != null) {
       // remove extra custom containers just in case.
-      GraphUtils.removeElementFromDom(
-        `edge-${selectedEdge.source}-${selectedEdge.target}-custom-container`,
-        this.viewWrapper.current
-      );
-      GraphUtils.removeElementFromDom(
-        `edge-${selectedEdge.source}-${selectedEdge.target}-container`,
-        this.viewWrapper.current
-      );
+      this.removeEdgeElement(selectedEdge.source, selectedEdge.target);
     }
   }
   // $FlowFixMe[signature-verification-failure]
@@ -946,6 +977,7 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
   };
   // $FlowFixMe[signature-verification-failure]
   removeCustomEdge = () => {
+    this.unmountRoot('edge-custom-container');
     GraphUtils.removeElementFromDom(
       'edge-custom-container',
       this.viewWrapper.current
@@ -1685,6 +1717,7 @@ class GraphView extends React.Component<IGraphViewProps, IGraphViewState> {
       edgeContainer.style.display = '';
 
       if (customContainer) {
+        this.unmountRoot(customContainerId);
         customContainer.remove();
       }
     }

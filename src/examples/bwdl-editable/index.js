@@ -17,8 +17,8 @@
 
 import * as React from 'react';
 import AceEditor from 'react-ace';
-import 'brace/mode/json';
-import 'brace/theme/monokai';
+import 'ace-builds/src-noconflict/mode-json';
+import 'ace-builds/src-noconflict/theme-monokai';
 import { type IEdge } from '../../components/edge';
 import GraphView from '../../components/graph-view';
 import { type INode } from '../../components/node';
