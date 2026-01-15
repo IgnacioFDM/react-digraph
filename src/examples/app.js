@@ -16,13 +16,6 @@
 
 import * as React from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  BrowserRouter as Router,
-  NavLink,
-  Redirect,
-  Route,
-  Switch,
-} from 'react-router-dom';
 
 import Bwdl from './bwdl';
 import BwdlEditable from './bwdl-editable';
@@ -31,45 +24,85 @@ import MultipleGraphs from './multiple-graphs';
 
 import './app.scss';
 
-class App extends React.Component {
-  render() {
-    return (
-      <Router>
-        <div
-          style={{ height: '100%', display: 'flex', flexDirection: 'column' }}
-        >
-          <header className="app-header">
-            <nav>
-              <ul>
-                <li>
-                  <NavLink to="/" exact={true} activeClassName="active">
-                    Home
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/bwdl" activeClassName="active">
-                    Transformer Example
-                  </NavLink>
-                </li>
-                <li>
-                  <NavLink to="/multiple" activeClassName="active">
-                    Multiple Graphs
-                  </NavLink>
-                </li>
-              </ul>
-            </nav>
-          </header>
+const getPathFromHash = () => {
+  if (typeof window === 'undefined') {
+    return '/';
+  }
 
-          <Route exact={true} path="/" component={Graph} />
-          <Switch>
-            <Route path="/bwdl" component={Bwdl} />
-            {/* The following is for typos */}
-            <Redirect from="/bwld" to="/bwdl" />
-            <Route path="/bwdl-editable" component={BwdlEditable} />
-            <Route path="/multiple" component={MultipleGraphs} />
-          </Switch>
-        </div>
-      </Router>
+  const hash = window.location.hash || '#/';
+  const path = hash.replace(/^#/, '');
+
+  return path.startsWith('/') ? path : `/${path}`;
+};
+
+class App extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { path: getPathFromHash() };
+  }
+
+  componentDidMount() {
+    window.addEventListener('hashchange', this.handleHashChange);
+    this.handleHashChange();
+  }
+
+  componentWillUnmount() {
+    window.removeEventListener('hashchange', this.handleHashChange);
+  }
+
+  handleHashChange = () => {
+    const path = getPathFromHash();
+
+    if (path === '/bwld') {
+      window.location.hash = '#/bwdl';
+
+      return;
+    }
+
+    this.setState({ path });
+  };
+
+  render() {
+    const { path } = this.state;
+    let ActiveComponent = Graph;
+
+    if (path === '/bwdl') {
+      ActiveComponent = Bwdl;
+    } else if (path === '/bwdl-editable') {
+      ActiveComponent = BwdlEditable;
+    } else if (path === '/multiple') {
+      ActiveComponent = MultipleGraphs;
+    }
+
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+        <header className="app-header">
+          <nav>
+            <ul>
+              <li>
+                <a href="#/" className={path === '/' ? 'active' : ''}>
+                  Home
+                </a>
+              </li>
+              <li>
+                <a href="#/bwdl" className={path === '/bwdl' ? 'active' : ''}>
+                  Transformer Example
+                </a>
+              </li>
+              <li>
+                <a
+                  href="#/multiple"
+                  className={path === '/multiple' ? 'active' : ''}
+                >
+                  Multiple Graphs
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </header>
+
+        <ActiveComponent />
+      </div>
     );
   }
 }

@@ -1,6 +1,7 @@
 const path = require('path');
 const webpack = require('webpack');
 const CopyWebpackPlugin = require('copy-webpack-plugin');
+const ESLintPlugin = require('eslint-webpack-plugin');
 
 module.exports = {
   mode: 'development',
@@ -45,15 +46,6 @@ module.exports = {
 
   module: {
     rules: [
-      {
-        test: /\.jsx?$/,
-        exclude: /(node_modules|bower_components)/,
-        enforce: 'pre',
-        loader: 'eslint-loader',
-        options: {
-          configFile: '.eslintrc',
-        }
-      },
       {
         test: /\.jsx?$/,
         exclude: /(node_modules|bower_components)/,
@@ -114,6 +106,7 @@ module.exports = {
   },
 
   plugins: [
+    new ESLintPlugin({ extensions: ['js', 'jsx'] }),
     new webpack.WatchIgnorePlugin([/\.d\.ts$/]),
     new webpack.HotModuleReplacementPlugin(),
     new CopyWebpackPlugin([

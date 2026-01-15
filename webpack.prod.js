@@ -1,6 +1,7 @@
 const path = require('path');
 const webpack = require('webpack');
 const TerserPlugin = require('terser-webpack-plugin');
+const ESLintPlugin = require('eslint-webpack-plugin');
 
 module.exports = {
   mode: 'production',
@@ -28,15 +29,6 @@ module.exports = {
 
   module: {
     rules: [
-      {
-        test: /\.jsx?$/,
-        exclude: /(node_modules|bower_components)/,
-        enforce: 'pre',
-        loader: 'eslint-loader',
-        options: {
-          configFile: '.eslintrc',
-        }
-      },
       {
         test: /\.jsx?$/,
         // Don't exclude the node_modules directory, otherwise the error is:
@@ -82,6 +74,7 @@ module.exports = {
   },
 
   plugins: [
+    new ESLintPlugin({ extensions: ['js', 'jsx'] }),
     new webpack.DefinePlugin({
       'process.env.NODE_ENV': JSON.stringify('production')
     })
