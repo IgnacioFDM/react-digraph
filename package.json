@@ -1,7 +1,7 @@
 {
-  "name": "react-digraph",
+  "name": "@ignaciofdm/react-digraph",
   "description": "directed graph react component",
-  "version": "9.1.1",
+  "version": "10.0.1",
   "keywords": [
     "uber-library",
     "babel",
@@ -111,7 +111,7 @@
     "build": "NODE_OPTIONS=--openssl-legacy-provider webpack",
     "build:prod": "NODE_OPTIONS=--openssl-legacy-provider webpack --config webpack.prod.js",
     "clean": "rimraf ./dist",
-    "clear-react": "npm uninstall react react-dom",
+    "clear-react": "npm uninstall --no-save react react-dom",
     "reinstall-react": "npm install -D react@^19.0.0 react-dom@^19.0.0",
     "watch": "NODE_OPTIONS=--openssl-legacy-provider webpack --watch",
     "build-css": "sass --load-path=scss src/styles/main.scss dist/styles/main.css && sass --load-path=scss src/examples/app.scss dist/examples/app.css",
@@ -132,7 +132,7 @@
     "test": "npm run reinstall-react && jest",
     "test:debug": "node --inspect node_modules/.bin/jest --watch --runInBand",
     "view-cover": "npm run cover -- --report=html && open ./coverage/index.html",
-    "package": "npm-run-all reinstall-react clean lint build:prod clear-react",
+    "package": "npm-run-all reinstall-react clean lint build:prod",
     "analyze-bundle": "babel-node ./tools/analyzeBundle.js"
   },
   "jest": {
@@ -173,6 +173,7 @@
     }
   },
   "publishConfig": {
-    "registry": "https://registry.npmjs.org"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   }
 }
