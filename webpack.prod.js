@@ -99,6 +99,9 @@ module.exports = {
   externals: {
     react: 'commonjs react',
     'react-dom': 'commonjs react-dom',
+    'react-dom/client': 'commonjs react-dom/client',
+    'react/jsx-runtime': 'commonjs react/jsx-runtime',
+    'react/jsx-dev-runtime': 'commonjs react/jsx-dev-runtime',
     tslib: 'tslib'
   }
 };
